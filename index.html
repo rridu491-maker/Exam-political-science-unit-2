@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>প্রতিদিনের ক্লাস টেস্ট</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; text-align: center; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0px 0px 10px rgba(0,0,0,0.1); }
+        .btn { background-color: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        .btn:disabled { background-color: #cccccc; }
+        .question { text-align: left; margin-bottom: 20px; padding: 10px; border-bottom: 1px solid #ddd; }
+        .hidden { display: none; }
+        .error-message { color: red; font-weight: bold; font-size: 18px; margin-top: 50px; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="exam-box">
+    <!-- পরীক্ষা শুরুর আগের স্ক্রিন -->
+    <div id="start-screen">
+        <h2>আজকের ক্লাসরুম পরীক্ষা</h2>
+        <p>সাবধান: পরীক্ষা চলাকালীন অন্য কোনো অ্যাপ বা ট্যাবে গেলে পরীক্ষা বাতিল হয়ে যাবে।</p>
+        <button class="btn" onclick="startExam()">পরীক্ষা শুরু করো</button>
+    </div>
+
+    <!-- পরীক্ষার মেইন স্ক্রিন -->
+    <div id="quiz-screen" class="hidden">
+        <h3 style="color: #d9534f;">পরীক্ষা চলছে... স্ক্রিন পরিবর্তন করবেন না!</h3>
+        <form id="quizForm" onsubmit="submitExam(event)">
+            
+            <!-- প্রশ্ন ১ -->
+            <div class="question">
+                <p>১. ভারতের রাজধানী কোথায়?</p>
+                <input type="radio" name="q1" value="correct"> নতুন দিল্লি<br>
+                <input type="radio" name="q1" value="wrong"> কলকাতা<br>
+                <input type="radio" name="q1" value="wrong"> মুম্বাই<br>
+            </div>
+
+            <!-- প্রশ্ন ২ -->
+            <div class="question">
+                <p>২. আমাদের জাতীয় পশুর নাম কী?</p>
+                <input type="radio" name="q2" value="wrong"> সিংহ<br>
+                <input type="radio" name="q2" value="correct"> বাঘ<br>
+                <input type="radio" name="q2" value="wrong"> হাতি<br>
+            </div>
+
+            <button type="submit" class="btn">পরীক্ষা শেষ করো</button>
+        </form>
+    </div>
+
+    <!-- রেজাল্ট স্ক্রিন -->
+    <div id="result-screen" class="hidden">
+        <h2>পরীক্ষা সম্পন্ন হয়েছে!</h2>
+        <p id="score-text"></p>
+    </div>
+</div>
+
+<script>
+    let cheatCount = 0;
+    let examStarted = false;
+
+    // আগে থেকেই পরীক্ষা ব্লক করা আছে কিনা তা চেক করার জন্য (Local Storage)
+    if(localStorage.getItem("examBlocked") === "true") {
+        document.getElementById("exam-box").innerHTML = "<div class='error-message'>আপনি পরীক্ষা থেকে বের হয়ে গিয়েছিলেন! আপনার পরীক্ষা ব্লক করা হয়েছে। শিক্ষকের সাথে যোগাযোগ করুন।</div>";
+    }
+
+    function startExam() {
+        examStarted = true;
+        document.getElementById("start-screen").classList.add("hidden");
+        document.getElementById("quiz-screen").classList.remove("hidden");
+    }
+
+    // ছাত্রটি অন্য অ্যাপে গেল কিনা তা ট্র্যাক করার মূল কোড
+    document.addEventListener("visibilitychange", function() {
+        if (document.hidden && examStarted) {
+            cheatCount++;
+            // এখানে '১' দেওয়া আছে, অর্থাৎ ১ বার বেরোলেই ব্লক হবে
+            if (cheatCount >= 1) { 
+                blockExam();
+            }
+        }
+    });
+
+    function blockExam() {
+        examStarted = false;
+        localStorage.setItem("examBlocked", "true"); // মোবাইলের মেমোরিতে ব্লক সেভ হয়ে যাবে
+        document.getElementById("exam-box").innerHTML = "<div class='error-message'>সতর্কবার্তা! আপনি অ্যাপ পরিবর্তন করার চেষ্টা করেছেন। আপনার পরীক্ষা অটোমেটিক বন্ধ করে দেওয়া হলো।</div>";
+        
+        // এখানে আপনি চাইলে আপনার কাছে ডেটা পাঠানোর ব্যবস্থা করতে পারেন
+        console.log("Student Cheated and Blocked");
+    }
+
+    function submitExam(event) {
+        event.preventDefault();
+        examStarted = false;
+        
+        let score = 0;
+        const form = document.getElementById("quizForm");
+        const formData = new FormData(form);
+        
+        // নম্বর গণনা এবং ভুল উত্তরের জন্য নেগেটিভ মার্কিং (প্রয়োজন হলে)
+        for (let value of formData.values()) {
+            if (value === "correct") {
+                score += 2; // সঠিক উত্তরের জন্য +২
+            } else if (value === "wrong") {
+                score -= 0.5; // ভুল উত্তরের জন্য -০.৫ (নেগেটিভ মার্কিং)
+            }
+        }
+
+        document.getElementById("quiz-screen").classList.add("hidden");
+        document.getElementById("result-screen").classList.remove("hidden");
+        document.getElementById("score-text").innerText = "আপনার প্রাপ্ত নম্বর: " + score;
+    }
+</script>
+
+</body>
+</html>
